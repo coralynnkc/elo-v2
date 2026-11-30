@@ -27,7 +27,7 @@ These are on the full re-export (2026-10-07): every prelim in all three seasons 
 
 ## Open
 
-- **Possible transfers, unconfirmed.** Same initial and surname at a new school the next season, and gone from the old one. Add the real ones to `SEASONS[season]['transfers']` and delete the rest.
+- **Possible transfers, unconfirmed.** Same initial and surname at a new school the next season, and gone from the old one. Add the real ones to `SEASONS[season]['transfers']` and delete the rest. Cora doesn't know these (11/29), so they stay unconfirmed and are not waiting on her; confirm one only from another source (a team roster, a Tabroom entry under the new school).
   - energy → labor: B. Lemaster (Oklahoma → Kansas), J. Parrish (Minnesota → Utah), V. Patel (Iowa → Wake Forest).
   - labor → arms: A. Hendrix (Houston → Western Kentucky), E. Garza (UT San Antonio → Texas), J. Raines (Kansas State → Washburn), N. Patel (Binghamton → Michigan State), J. Song (West Point → Dartmouth).
 - **Older seasons are still slightly over-trusted.** With growth and `DEBATER_INFLATION` = 4, chaining nukes costs arms about 0.003 nats against an energy-rooted chain. Antitrust helped nukes (−0.0020) but cost energy (+0.0020) and arms (+0.0011); alliances then helped every season but arms (personhood −0.0058, labor −0.0010, arms +0.0001). `DEBATER_INFLATION` 5 and 6 are no better on the seven-season chain. Growth by experience is now in (see Settled). Still untried: a carry that widens with the seasons since a debater was last seen; today a debater who misses a season is dropped from the chain.
