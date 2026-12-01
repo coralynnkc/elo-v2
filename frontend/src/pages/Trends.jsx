@@ -5,11 +5,15 @@ import { useSeasonData, LoadState } from '../utils/useSeasonData'
 import SeasonHeader from '../components/SeasonHeader'
 
 const W = 880
-const PAD = { top: 20, right: 160, bottom: 48, left: 44 }
+const PAD = { top: 20, right: 160, left: 44 }  // bottom depends on the tournament names
 const TOP = 16
 const COLORS = 8  // the most hues that stay distinguishable; other lines are neutral
 const LABEL_GAP = 15
 const START_PINNED = 4
+const CHAR_W = 6.2       // rough width of an 11px axis character, for fitting tournament names
+const LABEL_MAX = 24     // longer names are cut with an ellipsis (the tooltip has the full name)
+const TILT = 40          // degrees; tournament names slant down to the right when they'd collide
+const LINE_H = 16        // slanted names need this much room between them, measured across the text
 
 // Each team's rating at the start of the season and after every tournament up to its
 // last. A tournament it skipped carries the rating over unchanged and is drawn faded.
@@ -110,7 +114,19 @@ export default function Trends() {
   const hi = mus.length ? Math.ceil(Math.max(...mus) + 1.5) : 30
   const plotW = W - PAD.left - PAD.right
   const plotH = Math.max(380, series.length * LABEL_GAP)
-  const H = plotH + PAD.top + PAD.bottom
+  // Tournament names: flat while they fit between columns, slanted once they'd collide
+  const xLabel = i => (i === 0 ? 'Start' : tournamentName(codes[cols[i] - 1]))
+  const xText = i => { const n = xLabel(i); return n.length > LABEL_MAX ? n.slice(0, LABEL_MAX - 1).trimEnd() + '…' : n }
+  const longest = Math.max(...cols.map((_, i) => xText(i).length))
+  const step = plotW / Math.max(last, 1)
+  const tilted = longest * CHAR_W > step - 8
+  // Steeper as columns crowd (parallel names sit step·sin(angle) apart), up to vertical;
+  // past that, name every kth column
+  const angle = Math.min(90, Math.max(TILT, (Math.asin(Math.min(1, LINE_H / step)) * 180) / Math.PI))
+  const every = Math.max(1, Math.ceil(LINE_H / step))
+  const named = i => i === last || (i % every === 0 && last - i >= every)
+  const padBottom = tilted ? 24 + Math.ceil(longest * CHAR_W * Math.sin((angle * Math.PI) / 180)) : 30
+  const H = plotH + PAD.top + padBottom
   const x = i => PAD.left + (i / Math.max(last, 1)) * plotW
   const y = v => PAD.top + (1 - (v - lo) / (hi - lo)) * plotH
   const ticks = niceTicks(lo, hi)
@@ -120,7 +136,7 @@ export default function Trends() {
     .map(s => ({ ...s, ly: y(s.pts[s.pts.length - 1].mu) }))
     .sort((a, b) => a.ly - b.ly)
   for (let i = 1; i < labels.length; i++) labels[i].ly = Math.max(labels[i].ly, labels[i - 1].ly + LABEL_GAP)
-  const overflow = labels.length ? labels[labels.length - 1].ly - (H - PAD.bottom) : 0
+  const overflow = labels.length ? labels[labels.length - 1].ly - (H - padBottom) : 0
   if (overflow > 0) for (const l of labels) l.ly -= overflow
 
   function onMove(e) {
@@ -130,7 +146,6 @@ export default function Trends() {
     setHoverX(Math.max(0, Math.min(last, i)))
   }
 
-  const xLabel = i => (i === 0 ? 'Start' : tournamentName(codes[cols[i] - 1]))
   const focused = series.find(s => s.team === focus)
   const hoverRows = hoverX == null ? [] : series
     .map(s => ({ ...s, p: s.pts.find(p => p.x === hoverX) }))
@@ -211,10 +226,18 @@ export default function Trends() {
                 </g>
               ))}
               {cols.map((_, i) => (
-                <text key={i} className="axis-label" x={x(i)} y={H - PAD.bottom + 17 + (i % 2) * 14}
-                  textAnchor={i === 0 ? 'start' : i === last ? 'end' : 'middle'}>
-                  {xLabel(i)}
-                </text>
+                tilted ? named(i) && (
+                  <text key={i} className="axis-label" x={x(i) - 3} y={H - padBottom + 14} textAnchor="start"
+                    transform={`rotate(${angle} ${x(i) - 3} ${H - padBottom + 14})`}>
+                    <title>{xLabel(i)}</title>
+                    {xText(i)}
+                  </text>
+                ) : (
+                  <text key={i} className="axis-label" x={x(i)} y={H - padBottom + 17}
+                    textAnchor={i === 0 ? 'start' : i === last ? 'end' : 'middle'}>
+                    {xLabel(i)}
+                  </text>
+                )
               ))}
 
               {focused && (
@@ -272,7 +295,7 @@ export default function Trends() {
               ))}
 
               {hoverX != null && (
-                <line className="crosshair" x1={x(hoverX)} x2={x(hoverX)} y1={PAD.top} y2={H - PAD.bottom} />
+                <line className="crosshair" x1={x(hoverX)} x2={x(hoverX)} y1={PAD.top} y2={H - padBottom} />
               )}
             </svg>
 
