@@ -8,7 +8,7 @@ const W = 880
 const PAD = { top: 20, right: 160, bottom: 48, left: 44 }
 const TOP = 16
 const COLORS = 8  // the most hues that stay distinguishable; other lines are neutral
-const LABEL_GAP = 17
+const LABEL_GAP = 15
 const START_PINNED = 4
 
 // Each team's rating at the start of the season and after every tournament up to its
@@ -200,7 +200,7 @@ export default function Trends() {
                 </g>
               ))}
               {[...Array(codes.length + 1).keys()].map(i => (
-                <text key={i} className="axis-label" x={x(i)} y={H - PAD.bottom + 18 + (i % 2) * 15}
+                <text key={i} className="axis-label" x={x(i)} y={H - PAD.bottom + 17 + (i % 2) * 14}
                   textAnchor={i === 0 ? 'start' : i === codes.length ? 'end' : 'middle'}>
                   {xLabel(i)}
                 </text>
