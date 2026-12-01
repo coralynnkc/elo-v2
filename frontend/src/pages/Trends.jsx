@@ -66,7 +66,17 @@ export default function Trends() {
   const pinned = pinnedState ?? ranked.slice(0, START_PINNED).map((t, i) => ({ team: t.Team, slot: i }))
   const shownNames = [...ranked.slice(0, TOP).map(t => t.Team), ...extra].filter(n => byTeam.has(n))
   const slotOf = new Map(pinned.map(p => [p.team, p.slot]))
-  const series = shownNames.map(team => ({ team, slot: slotOf.get(team), pts: byTeam.get(team) }))
+  // Columns: the start, then only tournaments at least one charted team attended, so a
+  // tournament none of them went to (Minnesota for the top 16 in 2026–27) isn't a flat gap
+  const attendedX = new Set(shownNames.flatMap(n => byTeam.get(n).filter(p => p.attended && p.x > 0).map(p => p.x)))
+  const cols = [0, ...[...attendedX].sort((a, b) => a - b)]
+  const colOf = new Map(cols.map((c, i) => [c, i]))
+  const last = cols.length - 1
+  const series = shownNames.map(team => ({
+    team,
+    slot: slotOf.get(team),
+    pts: byTeam.get(team).filter(p => colOf.has(p.x)).map(p => ({ ...p, x: colOf.get(p.x) })),
+  }))
   // Neutral lines first so coloured ones draw on top
   const drawOrder = [...series].sort((a, b) => (a.slot != null) - (b.slot != null))
 
@@ -100,7 +110,7 @@ export default function Trends() {
   const plotW = W - PAD.left - PAD.right
   const plotH = Math.max(340, series.length * LABEL_GAP)
   const H = plotH + PAD.top + PAD.bottom
-  const x = i => PAD.left + (i / codes.length) * plotW
+  const x = i => PAD.left + (i / Math.max(last, 1)) * plotW
   const y = v => PAD.top + (1 - (v - lo) / (hi - lo)) * plotH
   const ticks = niceTicks(lo, hi)
 
@@ -115,11 +125,11 @@ export default function Trends() {
   function onMove(e) {
     const rect = e.currentTarget.getBoundingClientRect()
     const px = ((e.clientX - rect.left) / rect.width) * W
-    const i = Math.round(((px - PAD.left) / plotW) * codes.length)
-    setHoverX(Math.max(0, Math.min(codes.length, i)))
+    const i = Math.round(((px - PAD.left) / plotW) * last)
+    setHoverX(Math.max(0, Math.min(last, i)))
   }
 
-  const xLabel = i => (i === 0 ? 'Start' : tournamentName(codes[i - 1]))
+  const xLabel = i => (i === 0 ? 'Start' : tournamentName(codes[cols[i] - 1]))
   const focused = series.find(s => s.team === focus)
   const hoverRows = hoverX == null ? [] : series
     .map(s => ({ ...s, p: s.pts.find(p => p.x === hoverX) }))
@@ -199,9 +209,9 @@ export default function Trends() {
                   <text className="axis-label" x={PAD.left - 8} y={y(t)} dy="0.32em" textAnchor="end">{t}</text>
                 </g>
               ))}
-              {[...Array(codes.length + 1).keys()].map(i => (
+              {cols.map((_, i) => (
                 <text key={i} className="axis-label" x={x(i)} y={H - PAD.bottom + 17 + (i % 2) * 14}
-                  textAnchor={i === 0 ? 'start' : i === codes.length ? 'end' : 'middle'}>
+                  textAnchor={i === 0 ? 'start' : i === last ? 'end' : 'middle'}>
                   {xLabel(i)}
                 </text>
               ))}
@@ -271,7 +281,7 @@ export default function Trends() {
                 style={{
                   left: `${(x(hoverX) / W) * 100}%`,
                   top: `${(PAD.top / H) * 100}%`,
-                  transform: `translateX(${hoverX > codes.length / 2 ? 'calc(-100% - 12px)' : '12px'})`,
+                  transform: `translateX(${hoverX > last / 2 ? 'calc(-100% - 12px)' : '12px'})`,
                 }}
               >
                 <div className="tt-title">{hoverX === 0 ? 'Start of season' : xLabel(hoverX)}</div>
