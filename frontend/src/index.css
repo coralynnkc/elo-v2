@@ -1075,7 +1075,7 @@ a:hover {
 }
 .tt-row {
   display: grid;
-  grid-template-columns: 10px auto 2.5rem 2.5rem;
+  grid-template-columns: 10px auto 2.5rem 2.25rem 2.5rem;
   align-items: center;
   gap: 0.45rem;
 }

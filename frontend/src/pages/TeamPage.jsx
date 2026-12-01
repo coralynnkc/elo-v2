@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { SEASONS, getTeamMatches, otherSeasonTeams } from '../utils/data'
+import { SEASONS, getTeamMatches, otherSeasonTeams, rankHistory } from '../utils/data'
 import { useSeasonData, LoadState } from '../utils/useSeasonData'
 import RatingChart from '../components/RatingChart'
 
@@ -67,6 +67,12 @@ export default function TeamPage() {
   const ranked = teams.filter(t => t.Ranked)
   const rank = team?.Ranked ? ranked.indexOf(team) + 1 : null
   const matches = getTeamMatches(rawHistory, name)
+  // Best and worst rank after any tournament this season (only ranked teams have one)
+  const rankRange = (() => {
+    if (!team?.Ranked) return null
+    const r = rankHistory(rawHistory, teams).ranks.get(name)?.filter(Boolean).map(x => x.rank) ?? []
+    return r.length ? { best: Math.min(...r), worst: Math.max(...r) } : null
+  })()
   const overall = record(matches)
   const aff = record(matches.filter(m => m.side === 'Aff'))
   const neg = record(matches.filter(m => m.side === 'Neg'))
@@ -150,8 +156,16 @@ export default function TeamPage() {
             </div>
           </div>
           <div className="stat-card">
-            <div className="stat-label">Tournaments</div>
-            <div className="stat-value">{team.Tournaments}</div>
+            <div className="stat-label has-tip" tabIndex={0}
+              data-tip="Best and worst rank after any tournament this season, by ratings as they stood then">
+              Rank range
+            </div>
+            <div className="stat-value">
+              {rankRange ? (rankRange.best === rankRange.worst ? `#${rankRange.best}` : `#${rankRange.best}–${rankRange.worst}`) : '–'}
+            </div>
+            <div className="stat-split">
+              {rank ? `Now #${rank} · ` : ''}{team.Tournaments} tournament{team.Tournaments === 1 ? '' : 's'}
+            </div>
           </div>
         </div>
       )}

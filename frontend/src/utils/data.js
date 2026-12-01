@@ -129,6 +129,32 @@ export function niceTicks(lo, hi) {
   return ticks
 }
 
+// Each ranked team's rank after every tournament, by ratings as they stood then (each
+// team's μ after its latest tournament), among this season's ranked teams that had debated
+// by that point. After the last tournament this matches the leaderboard. Returns
+// { codes, ranks }: ranks.get(team)[k] is { rank, of } after tournament k, or null before
+// the team's first tournament.
+export function rankHistory(rawHistory, teams) {
+  const eligible = new Set(teams.filter(t => t.Ranked).map(t => t.Team))
+  const codes = [...new Set(rawHistory.map(m => m.Tournament))]
+  const mu = new Map(), ranks = new Map()
+  codes.forEach((code, k) => {
+    const here = new Set()
+    for (const m of rawHistory) {
+      if (m.Tournament !== code) continue
+      mu.set(m.Aff, m.Aff_Mu_After)
+      mu.set(m.Neg, m.Neg_Mu_After)
+      here.add(m.Aff).add(m.Neg)
+    }
+    const order = [...mu.keys()].filter(t => eligible.has(t)).sort((a, b) => mu.get(b) - mu.get(a))
+    for (const t of order) {
+      if (!ranks.has(t)) ranks.set(t, Array(codes.length).fill(null))
+    }
+    order.forEach((t, i) => { ranks.get(t)[k] = { rank: i + 1, of: order.length } })
+  })
+  return { codes, ranks }
+}
+
 // Wins by each team over each opponent: h2h[winner][loser] = count
 export function headToHead(rawHistory) {
   const h2h = {}

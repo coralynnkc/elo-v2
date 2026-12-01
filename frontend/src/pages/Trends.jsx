@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { SEASONS, tournamentName, niceTicks } from '../utils/data'
+import { SEASONS, tournamentName, niceTicks, rankHistory } from '../utils/data'
 import { useSeasonData, LoadState } from '../utils/useSeasonData'
 import SeasonHeader from '../components/SeasonHeader'
 
@@ -52,10 +52,12 @@ export default function Trends() {
   const [query, setQuery] = useState('')
   const [focus, setFocus] = useState(null)
   const [hoverX, setHoverX] = useState(null)
+  const [mode, setMode] = useState('rating')  // 'rating' or 'rank'
 
   useEffect(() => { setExtra([]); setPinned(null); setFocus(null); setQuery('') }, [season])
 
   const traj = useMemo(() => (data ? trajectories(data.rawHistory) : null), [data])
+  const rankHist = useMemo(() => (data ? rankHistory(data.rawHistory, data.teams) : null), [data])
 
   if (!SEASONS[season]) return <Navigate to="/" replace />
   if (!data) return <LoadState error={error} retry={retry} />
@@ -69,14 +71,23 @@ export default function Trends() {
   // Columns: the start, then only tournaments at least one charted team attended, so a
   // tournament none of them went to (Minnesota for the top 16 in 2026–27) isn't a flat gap
   const attendedX = new Set(shownNames.flatMap(n => byTeam.get(n).filter(p => p.attended && p.x > 0).map(p => p.x)))
-  const cols = [0, ...[...attendedX].sort((a, b) => a - b)]
+  // Rank mode has no start column: nobody is ranked before the first tournament
+  const byRank = mode === 'rank'
+  const cols = [...(byRank ? [] : [0]), ...[...attendedX].sort((a, b) => a - b)]
   const colOf = new Map(cols.map((c, i) => [c, i]))
   const last = cols.length - 1
-  const series = shownNames.map(team => ({
-    team,
-    slot: slotOf.get(team),
-    pts: byTeam.get(team).filter(p => colOf.has(p.x)).map(p => ({ ...p, x: colOf.get(p.x) })),
-  }))
+  // Each point: x (column), v (plotted value), rank ({ rank, of } or null), attended, record
+  const series = shownNames.map(team => {
+    const raw = new Map(byTeam.get(team).map(p => [p.x, p]))
+    const teamRanks = rankHist.ranks.get(team)
+    const pts = cols.flatMap((c, i) => {
+      const p = raw.get(c)
+      const rank = c > 0 ? teamRanks?.[c - 1] ?? null : null
+      if (byRank) return rank ? [{ ...(p ?? { attended: false }), x: i, v: rank.rank, rank }] : []
+      return p ? [{ ...p, x: i, v: p.mu, rank }] : []
+    })
+    return { team, slot: slotOf.get(team), pts }
+  }).filter(s => s.pts.length)
   // Neutral lines first so coloured ones draw on top
   const drawOrder = [...series].sort((a, b) => (a.slot != null) - (b.slot != null))
 
@@ -103,20 +114,29 @@ export default function Trends() {
     setExtra(extra.filter(t => t !== team))
   }
 
-  // y range from the lines, not the bands: a new team's opening σ would flatten the chart
-  const mus = series.flatMap(s => s.pts.map(p => p.mu))
-  const lo = mus.length ? Math.floor(Math.min(...mus) - 1.5) : 20
-  const hi = mus.length ? Math.ceil(Math.max(...mus) + 1.5) : 30
+  // Rating: y range from the lines, not the bands (a new team's opening σ would flatten
+  // the chart). Rank: 1 at the top down to the worst rank shown.
+  const vs = series.flatMap(s => s.pts.map(p => p.v))
   const plotW = W - PAD.left - PAD.right
-  const plotH = Math.max(340, series.length * LABEL_GAP)
+  const plotH = Math.max(380, series.length * LABEL_GAP)
   const H = plotH + PAD.top + PAD.bottom
   const x = i => PAD.left + (i / Math.max(last, 1)) * plotW
-  const y = v => PAD.top + (1 - (v - lo) / (hi - lo)) * plotH
-  const ticks = niceTicks(lo, hi)
+  let y, ticks
+  if (byRank) {
+    const worst = vs.length ? Math.max(...vs) : 16
+    y = v => PAD.top + ((v - 0.5) / worst) * plotH
+    const step = worst > 60 ? 20 : worst > 30 ? 10 : 5
+    ticks = [1, ...[...Array(Math.floor(worst / step)).keys()].map(i => (i + 1) * step)]
+  } else {
+    const lo = vs.length ? Math.floor(Math.min(...vs) - 1.5) : 20
+    const hi = vs.length ? Math.ceil(Math.max(...vs) + 1.5) : 30
+    y = v => PAD.top + (1 - (v - lo) / (hi - lo)) * plotH
+    ticks = niceTicks(lo, hi)
+  }
 
   // End labels in the right gutter at each line's last value, pushed apart to stay legible
   const labels = series
-    .map(s => ({ ...s, ly: y(s.pts[s.pts.length - 1].mu) }))
+    .map(s => ({ ...s, ly: y(s.pts[s.pts.length - 1].v) }))
     .sort((a, b) => a.ly - b.ly)
   for (let i = 1; i < labels.length; i++) labels[i].ly = Math.max(labels[i].ly, labels[i - 1].ly + LABEL_GAP)
   const overflow = labels.length ? labels[labels.length - 1].ly - (H - PAD.bottom) : 0
@@ -129,12 +149,12 @@ export default function Trends() {
     setHoverX(Math.max(0, Math.min(last, i)))
   }
 
-  const xLabel = i => (i === 0 ? 'Start' : tournamentName(codes[cols[i] - 1]))
-  const focused = series.find(s => s.team === focus)
+  const xLabel = i => (cols[i] === 0 ? 'Start' : tournamentName(codes[cols[i] - 1]))
+  const focused = byRank ? null : series.find(s => s.team === focus)
   const hoverRows = hoverX == null ? [] : series
     .map(s => ({ ...s, p: s.pts.find(p => p.x === hoverX) }))
     .filter(s => s.p)
-    .sort((a, b) => b.p.mu - a.p.mu)
+    .sort((a, b) => (byRank ? a.p.v - b.p.v : b.p.v - a.p.v))
   const color = s => (s.slot != null ? `var(--series-${s.slot + 1})` : 'var(--neutral-line)')
   const chips = [...pinned.map(p => p.team), ...extra.filter(t => !slotOf.has(t))]
 
@@ -143,13 +163,27 @@ export default function Trends() {
       <SeasonHeader season={season} rawHistory={rawHistory} view="/trends" />
 
       <p className="page-intro">
-        How the top {TOP} teams' ratings moved through the season. A faded stretch is a
-        tournament the team skipped, so its rating carried over. Point at a line or name to see
-        the range its rating very likely falls in (μ ± 2σ). Click one to colour it (up to{' '}
-        {COLORS}), or search for any other team.
+        {byRank ? (
+          <>
+            Where the top {TOP} teams ranked after each tournament, among this season's ranked
+            teams that had debated by then. A faded stretch is a tournament the team skipped;
+            its rank can still move as others play.
+          </>
+        ) : (
+          <>
+            How the top {TOP} teams' ratings moved through the season. A faded stretch is a
+            tournament the team skipped, so its rating carried over. Point at a line or name to
+            see the range its rating very likely falls in (μ ± 2σ).
+          </>
+        )}{' '}
+        Click a line to colour it (up to {COLORS}), or search for any other team.
       </p>
 
       <div className="series-picker">
+        <div className="sort-toggle" role="group" aria-label="Chart by">
+          <button type="button" className={byRank ? '' : 'active'} aria-pressed={!byRank} onClick={() => setMode('rating')}>Rating</button>
+          <button type="button" className={byRank ? 'active' : ''} aria-pressed={byRank} onClick={() => setMode('rank')}>Rank</button>
+        </div>
         <form className="series-add" onSubmit={e => { e.preventDefault(); if (add(query)) setQuery('') }}>
           <input
             type="search"
@@ -194,7 +228,7 @@ export default function Trends() {
             <svg
               viewBox={`0 0 ${W} ${H}`}
               role="img"
-              aria-label={`Ratings through the season for ${series.map(s => s.team).join(', ')}`}
+              aria-label={`${byRank ? 'Ranks' : 'Ratings'} through the season for ${series.map(s => s.team).join(', ')}`}
               onMouseMove={onMove}
               onMouseLeave={() => setHoverX(null)}
             >
@@ -211,7 +245,7 @@ export default function Trends() {
               ))}
               {cols.map((_, i) => (
                 <text key={i} className="axis-label" x={x(i)} y={H - PAD.bottom + 17 + (i % 2) * 14}
-                  textAnchor={i === 0 ? 'start' : i === last ? 'end' : 'middle'}>
+                  textAnchor={i === 0 && !byRank ? 'start' : i === last ? 'end' : 'middle'}>
                   {xLabel(i)}
                 </text>
               ))}
@@ -238,16 +272,16 @@ export default function Trends() {
                     const prev = s.pts[i]
                     return (
                       <line key={p.x} className={p.attended ? 'trend-line' : 'trend-line is-carried'}
-                        x1={x(prev.x)} y1={y(prev.mu)} x2={x(p.x)} y2={y(p.mu)} />
+                        x1={x(prev.x)} y1={y(prev.v)} x2={x(p.x)} y2={y(p.v)} />
                     )
                   })}
                   {s.pts.map(p => p.attended && (
-                    <circle key={p.x} className="trend-dot" cx={x(p.x)} cy={y(p.mu)} r={p.x === hoverX ? 5 : 3.5} />
+                    <circle key={p.x} className="trend-dot" cx={x(p.x)} cy={y(p.v)} r={p.x === hoverX ? 5 : 3.5} />
                   ))}
                   {/* wide invisible stroke so a line is easy to point at */}
                   <polyline
                     className="trend-hit"
-                    points={s.pts.map(p => `${x(p.x)},${y(p.mu)}`).join(' ')}
+                    points={s.pts.map(p => `${x(p.x)},${y(p.v)}`).join(' ')}
                     onMouseEnter={() => setFocus(s.team)}
                     onMouseLeave={() => setFocus(null)}
                     onClick={() => togglePin(s.team)}
@@ -284,14 +318,15 @@ export default function Trends() {
                   transform: `translateX(${hoverX > last / 2 ? 'calc(-100% - 12px)' : '12px'})`,
                 }}
               >
-                <div className="tt-title">{hoverX === 0 ? 'Start of season' : xLabel(hoverX)}</div>
+                <div className="tt-title">{cols[hoverX] === 0 ? 'Start of season' : xLabel(hoverX)}</div>
                 {hoverRows.map(r => (
                   <div key={r.team} className={`tt-row${r.slot != null || r.team === focus ? ' is-strong' : ''}`}>
                     <span className="series-swatch" style={{ '--series': color(r) }} />
                     <span className="tt-team">{r.team}</span>
-                    <span className="tt-value">{r.p.mu.toFixed(1)}</span>
+                    <span className="tt-value">{byRank ? `#${r.p.v}` : r.p.mu.toFixed(1)}</span>
+                    <span className="dim tt-value">{byRank || !r.p.rank ? '' : `#${r.p.rank.rank}`}</span>
                     <span className="dim tt-rec">
-                      {hoverX === 0 ? '' : r.p.attended ? `${r.p.wins}–${r.p.losses}` : 'skipped'}
+                      {cols[hoverX] === 0 ? '' : r.p.attended ? `${r.p.wins}–${r.p.losses}` : 'skipped'}
                     </span>
                   </div>
                 ))}
