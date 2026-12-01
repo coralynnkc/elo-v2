@@ -18,8 +18,9 @@ export default function Gaps() {
   const [showAll, setShowAll] = useState(false)
   const [hover, setHover] = useState(null)
   const [pinned, setPinned] = useState(null)
+  const [query, setQuery] = useState('')
 
-  useEffect(() => { setPinned(null); setHover(null) }, [season])
+  useEffect(() => { setPinned(null); setHover(null); setQuery('') }, [season])
 
   if (!SEASONS[season]) return <Navigate to="/" replace />
   if (!data) return <LoadState error={error} retry={retry} />
@@ -29,6 +30,11 @@ export default function Gaps() {
   const shown = showAll ? ranked : ranked.slice(0, TOP)
   const groups = tiers(shown, CUTOFF)
   const rank = new Map(ranked.map((t, i) => [t.Team, i + 1]))
+  const pick = name => {
+    const t = shown.find(t => t.Team.toLowerCase() === name.trim().toLowerCase())
+    if (t) { setPinned(t.Team); setQuery('') }
+  }
+  const nameWidth = Math.max(...shown.map(t => t.Team.length)) + 1
   const focus = shown.find(t => t.Team === (hover ?? pinned)) ?? null
 
   const lo = Math.floor(Math.min(...shown.map(t => t.Mu - 2 * t.Sigma)))
@@ -60,15 +66,26 @@ export default function Gaps() {
           </>
         ) : (
           <>
-            <span>Click a team, or pick one here, to see its chances against every other team.</span>
-            <select
-              aria-label="Compare a team"
-              value=""
-              onChange={e => setPinned(e.target.value || null)}
-            >
-              <option value="">Compare…</option>
-              {shown.map(t => <option key={t.Team} value={t.Team}>{t.Team}</option>)}
-            </select>
+            <label htmlFor="gaps-compare">
+              Click a team below, or search for one, to see its chances against every other team.
+            </label>
+            <form onSubmit={e => { e.preventDefault(); pick(query) }}>
+              <input
+                id="gaps-compare"
+                type="search"
+                className="search-box"
+                list="gaps-teams"
+                placeholder="Search for a team"
+                value={query}
+                onChange={e => {
+                  setQuery(e.target.value)
+                  if (shown.some(t => t.Team === e.target.value)) pick(e.target.value)
+                }}
+              />
+              <datalist id="gaps-teams">
+                {shown.map(t => <option key={t.Team} value={t.Team} />)}
+              </datalist>
+            </form>
           </>
         )}
       </div>
@@ -82,7 +99,7 @@ export default function Gaps() {
         </div>
       )}
 
-      <div className="ladder" onMouseLeave={() => setHover(null)}>
+      <div className="ladder" style={{ '--ladder-name': `${nameWidth}ch` }} onMouseLeave={() => setHover(null)}>
         <div className="ladder-row ladder-axis" aria-hidden="true">
           <span />
           <span />

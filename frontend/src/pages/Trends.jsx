@@ -5,10 +5,11 @@ import { useSeasonData, LoadState } from '../utils/useSeasonData'
 import SeasonHeader from '../components/SeasonHeader'
 
 const W = 880
-const H = 400
-const PAD = { top: 20, right: 150, bottom: 44, left: 44 }
-const MAX = 8
-const DEFAULT = 5
+const PAD = { top: 20, right: 160, bottom: 48, left: 44 }
+const TOP = 16
+const COLORS = 8  // the most hues that stay distinguishable; other lines are neutral
+const LABEL_GAP = 17
+const START_PINNED = 4
 
 // Each team's rating at the start of the season and after every tournament up to its
 // last. A tournament it skipped carries the rating over unchanged and is drawn dashed.
@@ -46,12 +47,13 @@ function trajectories(rawHistory) {
 export default function Trends() {
   const { season } = useParams()
   const { data, error, retry } = useSeasonData(season)
-  const [picked, setPicked] = useState(null)  // [{ team, slot }]; slots stay with a team
+  const [extra, setExtra] = useState([])     // teams added from search, beyond the top 16
+  const [pinnedState, setPinned] = useState(null)  // [{ team, slot }]; a colour stays with its team
   const [query, setQuery] = useState('')
   const [focus, setFocus] = useState(null)
   const [hoverX, setHoverX] = useState(null)
 
-  useEffect(() => { setPicked(null); setFocus(null); setQuery('') }, [season])
+  useEffect(() => { setExtra([]); setPinned(null); setFocus(null); setQuery('') }, [season])
 
   const traj = useMemo(() => (data ? trajectories(data.rawHistory) : null), [data])
 
@@ -60,21 +62,35 @@ export default function Trends() {
 
   const { teams, rawHistory } = data
   const ranked = teams.filter(t => t.Ranked)
-  const selected = picked ?? ranked.slice(0, DEFAULT).map((t, i) => ({ team: t.Team, slot: i }))
   const { codes, byTeam } = traj
-  const series = selected.filter(s => byTeam.has(s.team)).map(s => ({ ...s, pts: byTeam.get(s.team) }))
+  const pinned = pinnedState ?? ranked.slice(0, START_PINNED).map((t, i) => ({ team: t.Team, slot: i }))
+  const shownNames = [...ranked.slice(0, TOP).map(t => t.Team), ...extra].filter(n => byTeam.has(n))
+  const slotOf = new Map(pinned.map(p => [p.team, p.slot]))
+  const series = shownNames.map(team => ({ team, slot: slotOf.get(team), pts: byTeam.get(team) }))
+  // Neutral lines first so coloured ones draw on top
+  const drawOrder = [...series].sort((a, b) => (a.slot != null) - (b.slot != null))
 
+  function togglePin(team) {
+    if (slotOf.has(team)) return setPinned(pinned.filter(p => p.team !== team))
+    if (pinned.length >= COLORS) return
+    const used = new Set(pinned.map(p => p.slot))
+    const slot = [...Array(COLORS).keys()].find(i => !used.has(i))
+    setPinned([...pinned, { team, slot }])
+  }
   function add(name) {
     const team = teams.find(t => t.Team.toLowerCase() === name.trim().toLowerCase())
-    if (!team || selected.some(s => s.team === team.Team) || selected.length >= MAX) return false
-    const used = new Set(selected.map(s => s.slot))
-    const slot = [...Array(MAX).keys()].find(i => !used.has(i))
-    setPicked([...selected, { team: team.Team, slot }])
+    if (!team || !byTeam.has(team.Team)) return false
+    if (!shownNames.includes(team.Team)) setExtra([...extra, team.Team])
+    if (!slotOf.has(team.Team) && pinned.length < COLORS) {
+      const used = new Set(pinned.map(p => p.slot))
+      setPinned([...pinned, { team: team.Team, slot: [...Array(COLORS).keys()].find(i => !used.has(i)) }])
+    }
+    setFocus(null)
     return true
   }
-  const remove = team => {
-    setPicked(selected.filter(s => s.team !== team))
-    if (focus === team) setFocus(null)
+  function removeChip(team) {
+    setPinned(pinned.filter(p => p.team !== team))
+    setExtra(extra.filter(t => t !== team))
   }
 
   // y range from the lines, not the bands: a new team's opening σ would flatten the chart
@@ -82,7 +98,8 @@ export default function Trends() {
   const lo = mus.length ? Math.floor(Math.min(...mus) - 1.5) : 20
   const hi = mus.length ? Math.ceil(Math.max(...mus) + 1.5) : 30
   const plotW = W - PAD.left - PAD.right
-  const plotH = H - PAD.top - PAD.bottom
+  const plotH = Math.max(340, series.length * LABEL_GAP)
+  const H = plotH + PAD.top + PAD.bottom
   const x = i => PAD.left + (i / codes.length) * plotW
   const y = v => PAD.top + (1 - (v - lo) / (hi - lo)) * plotH
   const ticks = niceTicks(lo, hi)
@@ -91,7 +108,7 @@ export default function Trends() {
   const labels = series
     .map(s => ({ ...s, ly: y(s.pts[s.pts.length - 1].mu) }))
     .sort((a, b) => a.ly - b.ly)
-  for (let i = 1; i < labels.length; i++) labels[i].ly = Math.max(labels[i].ly, labels[i - 1].ly + 15)
+  for (let i = 1; i < labels.length; i++) labels[i].ly = Math.max(labels[i].ly, labels[i - 1].ly + LABEL_GAP)
   const overflow = labels.length ? labels[labels.length - 1].ly - (H - PAD.bottom) : 0
   if (overflow > 0) for (const l of labels) l.ly -= overflow
 
@@ -108,58 +125,54 @@ export default function Trends() {
     .map(s => ({ ...s, p: s.pts.find(p => p.x === hoverX) }))
     .filter(s => s.p)
     .sort((a, b) => b.p.mu - a.p.mu)
-  const options = teams.filter(t => !selected.some(s => s.team === t.Team))
+  const color = s => (s.slot != null ? `var(--series-${s.slot + 1})` : 'var(--neutral-line)')
+  const chips = [...pinned.map(p => p.team), ...extra.filter(t => !slotOf.has(t))]
 
   return (
     <div className="page">
       <SeasonHeader season={season} rawHistory={rawHistory} view="/trends" />
 
       <p className="page-intro">
-        How each team's rating moved through the season. A dashed stretch is a tournament the
-        team skipped, so its rating carried over. Point at a team's name to see the range its
-        rating very likely falls in (μ ± 2σ), and move along the chart to read each tournament.
+        How the top {TOP} teams' ratings moved through the season. A dashed stretch is a
+        tournament the team skipped, so its rating carried over. Point at a line or name to see
+        the range its rating very likely falls in (μ ± 2σ). Click one to colour it (up to{' '}
+        {COLORS}), or search for any other team.
       </p>
 
       <div className="series-picker">
-        {series.map(s => (
+        <form className="series-add" onSubmit={e => { e.preventDefault(); if (add(query)) setQuery('') }}>
+          <input
+            type="search"
+            className="search-box"
+            list="trend-teams"
+            placeholder="Search for a team"
+            aria-label="Search for a team to highlight"
+            value={query}
+            onChange={e => {
+              setQuery(e.target.value)
+              // Picking a suggestion fills in an exact name; add it straight away
+              if (teams.some(t => t.Team === e.target.value) && add(e.target.value)) setQuery('')
+            }}
+          />
+          <datalist id="trend-teams">
+            {teams.filter(t => !slotOf.has(t.Team)).map(t => <option key={t.Team} value={t.Team} />)}
+          </datalist>
+        </form>
+        {chips.map(team => (
           <span
-            key={s.team}
-            className={`series-chip${focus === s.team ? ' is-focus' : ''}`}
-            style={{ '--series': `var(--series-${s.slot + 1})` }}
-            onMouseEnter={() => setFocus(s.team)}
+            key={team}
+            className={`series-chip${focus === team ? ' is-focus' : ''}`}
+            style={{ '--series': slotOf.has(team) ? `var(--series-${slotOf.get(team) + 1})` : 'var(--neutral-line)' }}
+            onMouseEnter={() => setFocus(team)}
             onMouseLeave={() => setFocus(null)}
           >
             <span className="series-swatch" aria-hidden="true" />
-            <button type="button" className="series-name" onClick={() => setFocus(f => (f === s.team ? null : s.team))}>
-              {s.team}
-            </button>
-            <button type="button" className="series-remove" aria-label={`Remove ${s.team}`} onClick={() => remove(s.team)}>×</button>
+            <span className="series-name">{team}</span>
+            <button type="button" className="series-remove" aria-label={`Remove ${team}`} onClick={() => removeChip(team)}>×</button>
           </span>
         ))}
-        {selected.length < MAX ? (
-          <form
-            className="series-add"
-            onSubmit={e => { e.preventDefault(); if (add(query)) setQuery('') }}
-          >
-            <input
-              type="search"
-              className="search-box"
-              list="trend-teams"
-              placeholder="Add a team"
-              aria-label="Add a team"
-              value={query}
-              onChange={e => {
-                setQuery(e.target.value)
-                // Picking from the list fills the box with an exact name; add it straight away
-                if (options.some(t => t.Team === e.target.value) && add(e.target.value)) setQuery('')
-              }}
-            />
-            <datalist id="trend-teams">
-              {options.map(t => <option key={t.Team} value={t.Team} />)}
-            </datalist>
-          </form>
-        ) : (
-          <span className="dim series-full">Up to {MAX} teams. Remove one to add another.</span>
+        {pinned.length >= COLORS && (
+          <span className="dim series-full">{COLORS} teams coloured. Remove one to colour another.</span>
         )}
       </div>
 
@@ -197,7 +210,7 @@ export default function Trends() {
                 <path
                   className="trend-band"
                   clipPath="url(#trend-plot)"
-                  style={{ fill: `var(--series-${focused.slot + 1})` }}
+                  style={{ fill: focused.slot != null ? color(focused) : 'var(--text-dim)' }}
                   d={
                     focused.pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.x)},${y(p.mu + 2 * p.sigma)}`).join('') +
                     [...focused.pts].reverse().map(p => `L${x(p.x)},${y(p.mu - 2 * p.sigma)}`).join('') + 'Z'
@@ -205,11 +218,11 @@ export default function Trends() {
                 />
               )}
 
-              {series.map(s => (
+              {drawOrder.map(s => (
                 <g
                   key={s.team}
-                  className={`trend-series${focus && focus !== s.team ? ' is-dim' : ''}`}
-                  style={{ '--series': `var(--series-${s.slot + 1})` }}
+                  className={`trend-series${s.slot != null ? ' is-pinned' : ''}${focus === s.team ? ' is-focus' : focus ? ' is-dim' : ''}`}
+                  style={{ '--series': focus === s.team && s.slot == null ? 'var(--text)' : color(s) }}
                 >
                   {s.pts.slice(1).map((p, i) => {
                     const prev = s.pts[i]
@@ -227,6 +240,7 @@ export default function Trends() {
                     points={s.pts.map(p => `${x(p.x)},${y(p.mu)}`).join(' ')}
                     onMouseEnter={() => setFocus(s.team)}
                     onMouseLeave={() => setFocus(null)}
+                    onClick={() => togglePin(s.team)}
                   />
                 </g>
               ))}
@@ -234,12 +248,15 @@ export default function Trends() {
               {labels.map(l => (
                 <text
                   key={l.team}
-                  className={`trend-label${focus && focus !== l.team ? ' is-dim' : ''}`}
+                  className={`trend-label${l.slot != null ? ' is-pinned' : ''}${focus && focus !== l.team ? ' is-dim' : ''}`}
                   x={PAD.left + plotW + 10}
                   y={l.ly}
                   dy="0.32em"
+                  onMouseEnter={() => setFocus(l.team)}
+                  onMouseLeave={() => setFocus(null)}
+                  onClick={() => togglePin(l.team)}
                 >
-                  <tspan style={{ fill: `var(--series-${l.slot + 1})` }}>●</tspan> {l.team}
+                  <tspan style={{ fill: color(l) }}>●</tspan> {l.team}
                 </text>
               ))}
 
@@ -259,8 +276,8 @@ export default function Trends() {
               >
                 <div className="tt-title">{hoverX === 0 ? 'Start of season' : xLabel(hoverX)}</div>
                 {hoverRows.map(r => (
-                  <div key={r.team} className="tt-row">
-                    <span className="series-swatch" style={{ '--series': `var(--series-${r.slot + 1})` }} />
+                  <div key={r.team} className={`tt-row${r.slot != null || r.team === focus ? ' is-strong' : ''}`}>
+                    <span className="series-swatch" style={{ '--series': color(r) }} />
                     <span className="tt-team">{r.team}</span>
                     <span className="tt-value">{r.p.mu.toFixed(1)}</span>
                     <span className="dim tt-rec">

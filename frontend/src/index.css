@@ -18,6 +18,7 @@
   --h2h-k: 1;
   /* Line colours for teams on the Over time chart, in a fixed order; validated with the
      dataviz skill's checker against --surface in each mode */
+  --neutral-line: #6e7681;
   --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
   --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263;
 }
@@ -41,6 +42,7 @@
   /* Head-to-head fills at 70% of dark mode's strength: full-strength blue and red
      swamp the cell text on a white surface */
   --h2h-k: 0.7;
+  --neutral-line: #6e7781;  /* ≥ 3:1 on --surface (WCAG 1.4.11) */
   --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
   --series-5: #ee7fac; --series-6: #008a17; --series-7: #6a4ce2; --series-8: #ec4647;
   --shadow: rgba(31, 35, 40, 0.12);
@@ -827,16 +829,18 @@ a:hover {
 
 /* ── Gaps (rating ranges and tiers) ── */
 .ladder {
-  --ladder-cols: 2rem minmax(8rem, 12rem) 1fr 4.5rem;
+  --ladder-cols: 1.75rem min(var(--ladder-name), 40%) 1fr 4rem;
   font-size: 0.95rem;
+  line-height: 1.3;
 }
 .ladder-row {
   display: grid;
   grid-template-columns: var(--ladder-cols);
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.25rem 0.35rem;
-  border-radius: 6px;
+  gap: 0 0.75rem;
+  min-height: 1.75rem;  /* ≥ 24px click target (WCAG 2.5.8) */
+  padding: 0 0.35rem;
+  border-radius: 4px;
   cursor: pointer;
 }
 .ladder-row:not(.ladder-axis):hover,
@@ -849,7 +853,7 @@ a:hover {
   top: 0;
   z-index: 2;
   background: var(--bg);
-  padding-bottom: 0.4rem;
+  padding-bottom: 0.25rem;
 }
 .ladder-rank {
   text-align: right;
@@ -872,10 +876,10 @@ a:hover {
 }
 .ladder-track {
   position: relative;
-  height: 1.6rem;
+  height: 1.75rem;
 }
 .ladder-axis .ladder-track {
-  height: 1rem;
+  height: 1.25rem;
 }
 .ladder-tick-label {
   position: absolute;
@@ -920,8 +924,9 @@ a:hover {
 .ladder-row.is-focus .ladder-dot {
   box-shadow: 0 0 0 2px var(--surface);
 }
+
 .ladder-tier {
-  padding: 0.35rem 0 0.5rem;
+  padding: 0.5rem 0 0.4rem;
   border-top: 1px solid var(--border);
 }
 .ladder-tier-label {
@@ -930,7 +935,7 @@ a:hover {
   font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  padding: 0.15rem 0.35rem 0.25rem 2.85rem;
+  padding: 0 0.35rem 0.15rem calc(1.75rem + 1.1rem);
 }
 .ladder-tier-label .dim {
   font-weight: 400;
@@ -960,13 +965,9 @@ a:hover {
   border-radius: 6px;
   font-size: 0.92rem;
 }
-.compare-bar select {
-  font: inherit;
-  color: var(--text);
+.compare-bar .search-box {
+  width: 15rem;
   background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 0.3rem 0.5rem;
 }
 
 /* ── Over time chart ── */
@@ -1040,11 +1041,18 @@ a:hover {
 }
 .trend-line {
   stroke: var(--series);
-  stroke-width: 2;
+  stroke-width: 1.5;
   stroke-linecap: round;
 }
 .trend-line.is-carried {
   stroke-dasharray: 3 5;
+}
+.trend-series.is-pinned .trend-line,
+.trend-series.is-focus .trend-line {
+  stroke-width: 2.5;
+}
+.trend-series:not(.is-pinned):not(.is-focus) .trend-dot {
+  display: none;
 }
 .trend-dot {
   fill: var(--series);
@@ -1062,8 +1070,19 @@ a:hover {
   pointer-events: none;
 }
 .trend-label {
-  fill: var(--text);
+  fill: var(--text-dim);
   font-size: 13px;
+  cursor: pointer;
+}
+.trend-label.is-pinned {
+  fill: var(--text);
+  font-weight: 600;
+}
+.tt-row {
+  color: var(--text-dim);
+}
+.tt-row.is-strong {
+  color: var(--text);
 }
 .tt-row {
   display: grid;
@@ -1108,11 +1127,14 @@ a:hover {
     padding-left: 1rem;
   }
   .ladder {
-    --ladder-cols: 1.5rem 7.5rem 1fr 3rem;
+    --ladder-cols: 1.5rem min(var(--ladder-name), 38%) 1fr 3rem;
     font-size: 0.88rem;
   }
+  .ladder-row {
+    gap: 0 0.5rem;
+  }
   .ladder-tier-label {
-    padding-left: 2rem;
+    padding-left: calc(1.5rem + 0.85rem);
   }
 }
 
