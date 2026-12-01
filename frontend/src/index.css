@@ -849,6 +849,9 @@ a:hover {
   border-radius: 4px;
   cursor: pointer;
 }
+.ladder-row.is-static {
+  cursor: default;
+}
 .ladder-row:not(.ladder-axis):hover,
 .ladder-row.is-focus {
   background: var(--surface);
@@ -1104,7 +1107,8 @@ a:hover {
     grid-template-columns: repeat(2, 1fr);
   }
   .col-sigma,
-  .col-rounds {
+  .col-rounds,
+  .col-range {
     display: none;
   }
   .leaderboard-table th,

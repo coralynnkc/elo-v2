@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
-import { SEASONS, getTeamMatches } from "../utils/data";
+import { SEASONS, getTeamMatches, rankHistory } from "../utils/data";
 import { useSeasonData, LoadState } from "../utils/useSeasonData";
 import SeasonHeader from "../components/SeasonHeader";
 
@@ -13,6 +13,9 @@ const COLUMNS = [
     className: "col-sigma", tip: "σ: uncertainty in the rating. It shrinks as a team debates more" },
   { key: "rounds", label: "Rounds", value: (r) => r.team.Aff_Rounds + r.team.Neg_Rounds,
     defaultDir: "desc", numeric: true, className: "col-rounds", tip: "Decisive rounds this season, prelims and elims" },
+  { key: "range", label: "Rank range", value: (r) => r.range ? r.range.best * 1000 + r.range.worst : Infinity,
+    defaultDir: "asc", numeric: true, className: "col-range",
+    tip: "Best and worst rank after any tournament this season, by ratings as they stood then" },
   { key: "conservative", label: "Conservative", value: (r) => r.team.Conservative,
     defaultDir: "desc", numeric: true, tip: "μ − 3σ: a rating the team very likely exceeds. Ranks new teams more cautiously" },
 ];
@@ -24,6 +27,15 @@ export default function Leaderboard() {
   const [sort, setSort] = useState({ key: "rank", dir: "asc" });
   const [showAll, setShowAll] = useState(false);
   const [query, setQuery] = useState("");
+  // Best and worst rank after any tournament, for ranked teams
+  const ranges = useMemo(() => {
+    if (!data) return new Map();
+    const { ranks } = rankHistory(data.rawHistory, data.teams);
+    return new Map([...ranks].map(([team, r]) => {
+      const rs = r.filter(Boolean).map((x) => x.rank);
+      return [team, { best: Math.min(...rs), worst: Math.max(...rs) }];
+    }));
+  }, [data]);
 
   useEffect(() => {
     if (!SEASONS[season]) return;
@@ -57,7 +69,7 @@ export default function Leaderboard() {
   };
   const rankOf = new Map((showAll ? teams : ranked).map((t, i) => [t, i + 1]));
   let rows = teams
-    .map((team, order) => ({ team, rank: rankOf.get(team) ?? null, order }))
+    .map((team, order) => ({ team, rank: rankOf.get(team) ?? null, order, range: team.Ranked ? ranges.get(team.Team) : null }))
     .filter((r) => r.team.Ranked || showAll || terms.length);
   if (terms.length) rows = rows.filter((r) => matches(r.team));
   const col = COLUMNS.find((c) => c.key === sort.key);
@@ -158,10 +170,10 @@ export default function Leaderboard() {
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td colSpan={7} className="empty">No teams match “{query}”</td>
+                <td colSpan={8} className="empty">No teams match “{query}”</td>
               </tr>
             )}
-            {rows.map(({ team, rank }) => {
+            {rows.map(({ team, rank, range }) => {
               const isExpanded = expanded.has(team.Team);
               const top5 = isExpanded
                 ? getTeamMatches(rawHistory, team.Team)
@@ -189,6 +201,9 @@ export default function Leaderboard() {
                     <td className="num">{team.Mu.toFixed(3)}</td>
                     <td className="num dim col-sigma">{team.Sigma.toFixed(3)}</td>
                     <td className="num col-rounds">{team.Aff_Rounds + team.Neg_Rounds}</td>
+                    <td className="num col-range">
+                      {range ? (range.best === range.worst ? range.best : `${range.best}–${range.worst}`) : "–"}
+                    </td>
                     <td className="num">{team.Conservative.toFixed(3)}</td>
                     <td className="chevron">
                       <button
@@ -207,7 +222,7 @@ export default function Leaderboard() {
 
                   {isExpanded && (
                     <tr className="expanded-row">
-                      <td colSpan={7}>
+                      <td colSpan={8}>
                         <div className="expanded-content">
                           <p className="exp-label">
                             Top 5 most consequential rounds
