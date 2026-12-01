@@ -12,7 +12,7 @@ const LABEL_GAP = 15
 const START_PINNED = 4
 
 // Each team's rating at the start of the season and after every tournament up to its
-// last. A tournament it skipped carries the rating over unchanged and is drawn dashed.
+// last. A tournament it skipped carries the rating over unchanged and is drawn faded.
 function trajectories(rawHistory) {
   const codes = [...new Set(rawHistory.map(m => m.Tournament))]
   const idx = new Map(codes.map((c, i) => [c, i + 1]))  // x 0 is the start of the season
@@ -133,7 +133,7 @@ export default function Trends() {
       <SeasonHeader season={season} rawHistory={rawHistory} view="/trends" />
 
       <p className="page-intro">
-        How the top {TOP} teams' ratings moved through the season. A dashed stretch is a
+        How the top {TOP} teams' ratings moved through the season. A faded stretch is a
         tournament the team skipped, so its rating carried over. Point at a line or name to see
         the range its rating very likely falls in (μ ± 2σ). Click one to colour it (up to{' '}
         {COLORS}), or search for any other team.

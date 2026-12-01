@@ -50,54 +50,42 @@ export default function Gaps() {
         Each dot is a team's rating, and the bar is the range it very likely falls in
         (μ ± 2σ). Where bars overlap, the order between those teams is mostly noise. A tier
         starts at its top team and holds every team below that the top team would beat less
-        than {pct(CUTOFF)} of the time.
+        than {pct(CUTOFF)} of the time. Click a team or search for one to see its chance of
+        beating each of the others.
       </p>
 
-      <div className={`compare-bar${focus ? ' is-active' : ''}`}>
-        {focus ? (
-          <>
-            <span>
-              Comparing <strong>{focus.Team}</strong>. The right column is its chance of
-              winning a round against each team.
-            </span>
-            {pinned && (
-              <button type="button" className="retry-button" onClick={() => setPinned(null)}>Clear</button>
-            )}
-          </>
-        ) : (
-          <>
-            <label htmlFor="gaps-compare">
-              Click a team below, or search for one, to see its chances against every other team.
-            </label>
-            <form onSubmit={e => { e.preventDefault(); pick(query) }}>
-              <input
-                id="gaps-compare"
-                type="search"
-                className="search-box"
-                list="gaps-teams"
-                placeholder="Search for a team"
-                value={query}
-                onChange={e => {
-                  setQuery(e.target.value)
-                  if (shown.some(t => t.Team === e.target.value)) pick(e.target.value)
-                }}
-              />
-              <datalist id="gaps-teams">
-                {shown.map(t => <option key={t.Team} value={t.Team} />)}
-              </datalist>
-            </form>
-          </>
+      <div className="table-controls">
+        <form onSubmit={e => { e.preventDefault(); pick(query) }}>
+          <input
+            type="search"
+            className="search-box"
+            list="gaps-teams"
+            placeholder="Search for a team"
+            aria-label="Search for a team to compare"
+            value={query}
+            onChange={e => {
+              setQuery(e.target.value)
+              if (shown.some(t => t.Team === e.target.value)) pick(e.target.value)
+            }}
+          />
+          <datalist id="gaps-teams">
+            {shown.map(t => <option key={t.Team} value={t.Team} />)}
+          </datalist>
+        </form>
+        {pinned && (
+          <span className="series-chip" style={{ '--series': 'var(--accent)' }}>
+            <span className="series-swatch" aria-hidden="true" />
+            <span className="series-name">Comparing {pinned}</span>
+            <button type="button" className="series-remove" aria-label="Stop comparing" onClick={() => setPinned(null)}>×</button>
+          </span>
         )}
-      </div>
-
-      {ranked.length > TOP && (
-        <div className="table-controls">
+        {ranked.length > TOP && (
           <label className="table-toggle">
             <input type="checkbox" checked={showAll} onChange={e => setShowAll(e.target.checked)} />
             Show all {ranked.length} ranked teams
           </label>
-        </div>
-      )}
+        )}
+      </div>
 
       <div className="ladder" style={{ '--ladder-name': `${nameWidth}ch` }} onMouseLeave={() => setHover(null)}>
         <div className="ladder-row ladder-axis" aria-hidden="true">

@@ -202,6 +202,12 @@ a:hover {
   margin: 0 0 0.75rem;
   cursor: pointer;
 }
+.table-controls .table-toggle {
+  margin: 0;
+}
+.table-controls form .search-box {
+  width: 16rem;
+}
 .table-toggle input {
   accent-color: var(--accent);
   margin: 0;
@@ -946,33 +952,13 @@ a:hover {
   letter-spacing: normal;
 }
 
-/* ── Intro text and the Gaps compare bar ── */
+/* ── Intro text on the Gaps and Over time pages ── */
 .page-intro {
   color: var(--text-dim);
   font-size: 0.85rem;
   line-height: 1.6;
   margin: 1rem 0;
 }
-.compare-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-  padding: 0.6rem 0.9rem;
-  margin-bottom: 0.75rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
-  border-radius: 6px;
-  font-size: 0.85rem;
-}
-.compare-bar .search-box {
-  width: 14rem;
-  font-size: 0.85rem;
-  background: var(--bg);
-}
-
 /* ── Over time chart ── */
 .series-picker {
   display: flex;
@@ -1048,7 +1034,7 @@ a:hover {
   stroke-linecap: round;
 }
 .trend-line.is-carried {
-  stroke-dasharray: 3 5;
+  opacity: 0.35;
 }
 .trend-series.is-pinned .trend-line,
 .trend-series.is-focus .trend-line {
