@@ -35,7 +35,8 @@ These are on the full re-export (2026-10-07): every prelim in all three seasons 
   - personhood → nukes: B. Smith (Oklahoma → James Madison), J. Campbell (Wyoming → Missouri State), B. Hines (Kansas → Northwestern), M. Ramesh (Pennsylvania → Northwestern), K. Williams (Central Oklahoma → Southern Nazarene).
   - antitrust → personhood: J. Crowley (Wake Forest → Western Washington), L. Smith (Central Oklahoma → Wichita State).
   - alliances → antitrust: A. White (Wake Forest → Georgetown), E. Bennett (Iowa → Michigan State), C. Smith (Baylor or Missouri State → Wake Forest).
-- **Eligibility.** σ is no longer shrunk by replays, so consider ranking by conservative score or showing σ bands, instead of the `MIN_TOURNAMENTS` filter.
+- **Eligibility.** σ is no longer shrunk by replays, so consider ranking by conservative score instead of the `MIN_TOURNAMENTS` filter. σ bands are now shown on the Gaps page.
+- **Season trajectories (frontend).** A μ-by-tournament line chart for chosen teams, with skipped tournaments marked. A σ band needs σ per tournament, which history doesn't export yet (`*_Sigma_After`).
 - **Judges are unused.** Every prelim now names its judge. The only thing tried is a leniency adjustment to speaker points, which didn't help.
 
 ## Settled
@@ -67,3 +68,4 @@ These are on the full re-export (2026-10-07): every prelim in all three seasons 
 ## Frontend
 
 - **Load errors: done.** `useSeasonData` shows an error with a Retry button, and `parseCsv` drops a failed fetch from its cache.
+- **Gaps page and H2H odds (Dec 2026).** `/:season/gaps` plots each ranked team (top 25, or all) as μ with a μ ± 2σ bar, grouped into tiers: a tier's top team beats every other team in it less than 60% of the time (`tiers` in `utils/data.js`). Hovering a team shows its win chance against the rest. The H2H cells now show the model's P(row beats column) = Φ(Δμ / √(2β² + σ₁² + σ₂²)) (`winProb`), with the record underneath when the teams met.

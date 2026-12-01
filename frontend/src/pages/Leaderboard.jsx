@@ -83,7 +83,7 @@ export default function Leaderboard() {
         <summary>How ratings work</summary>
         <p>
           Each team's <strong>rating (μ)</strong> estimates its strength. A team rated 5
-          points higher wins about 80% of the time. <strong>σ</strong> is the uncertainty:
+          points higher wins about three rounds in four. <strong>σ</strong> is the uncertainty:
           a team starts wide and narrows as it debates. <strong>Conservative</strong> is
           μ − 3σ, a rating the team very likely exceeds.
         </p>

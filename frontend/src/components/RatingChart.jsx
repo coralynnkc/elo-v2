@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { niceTicks } from '../utils/data'
 
 const W = 880
 const H = 260
@@ -123,12 +124,4 @@ export default function RatingChart({ matches }) {
       </div>
     </figure>
   )
-}
-
-function niceTicks(lo, hi) {
-  const range = hi - lo
-  const step = range > 30 ? 10 : range > 12 ? 5 : range > 5 ? 2 : 1
-  const ticks = []
-  for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) ticks.push(t)
-  return ticks
 }

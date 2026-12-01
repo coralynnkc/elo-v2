@@ -92,6 +92,43 @@ export async function loadData(season) {
   return { teams, rawHistory }
 }
 
+// β in coding/pipeline.py: the spread of a single round's performance around a team's μ
+export const BETA = 5
+
+// Standard normal CDF (Abramowitz–Stegun 7.1.26, error < 1.5e-7)
+function phi(x) {
+  const z = Math.abs(x) / Math.SQRT2
+  const t = 1 / (1 + 0.3275911 * z)
+  const erf = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z)
+  return 0.5 * (1 + (x < 0 ? -erf : erf))
+}
+
+// The model's chance that team a beats team b in one round, counting both teams' σ
+export function winProb(a, b) {
+  return phi((a.Mu - b.Mu) / Math.sqrt(2 * BETA * BETA + a.Sigma ** 2 + b.Sigma ** 2))
+}
+
+// Groups teams (sorted by μ) into tiers. A tier opens with its top team and takes each
+// team below that the top team would beat less than `cutoff` of the time. Measuring from
+// the top team, not the neighbour, keeps a long run of close pairs from chaining into one tier.
+export function tiers(teams, cutoff = 0.6) {
+  const out = []
+  for (const t of teams) {
+    const cur = out[out.length - 1]
+    if (cur && winProb(cur[0], t) < cutoff) cur.push(t)
+    else out.push([t])
+  }
+  return out
+}
+
+export function niceTicks(lo, hi) {
+  const range = hi - lo
+  const step = range > 30 ? 10 : range > 12 ? 5 : range > 5 ? 2 : 1
+  const ticks = []
+  for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) ticks.push(t)
+  return ticks
+}
+
 // Wins by each team over each opponent: h2h[winner][loser] = count
 export function headToHead(rawHistory) {
   const h2h = {}

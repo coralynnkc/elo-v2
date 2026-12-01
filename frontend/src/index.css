@@ -760,13 +760,9 @@ a:hover {
   border: 1px solid var(--border);
   border-radius: 3px;
   background: linear-gradient(to right,
-    color-mix(in srgb, var(--unfavored) calc(75% * var(--h2h-k)), var(--surface)) 15%,
-    color-mix(in srgb, var(--unfavored) calc(55% * var(--h2h-k)), var(--surface)) 15%,
-    color-mix(in srgb, var(--unfavored) calc(30% * var(--h2h-k)), var(--surface)) 45%,
-    var(--surface) 45% 55%,
-    color-mix(in srgb, var(--favored) calc(30% * var(--h2h-k)), var(--surface)) 55%,
-    color-mix(in srgb, var(--favored) calc(55% * var(--h2h-k)), var(--surface)) 85%,
-    color-mix(in srgb, var(--favored) calc(75% * var(--h2h-k)), var(--surface)) 85%);
+    color-mix(in srgb, var(--unfavored) calc(75% * var(--h2h-k)), var(--surface)),
+    var(--surface) 50%,
+    color-mix(in srgb, var(--favored) calc(75% * var(--h2h-k)), var(--surface)));
 }
 .data-table.matrix > tbody > tr:hover {
   background: none;
@@ -819,6 +815,115 @@ a:hover {
   opacity: 0.75;
 }
 
+/* ── Gaps (rating ranges and tiers) ── */
+.ladder {
+  --ladder-cols: 2rem minmax(8rem, 13rem) 1fr 3.5rem;
+  font-size: 0.85rem;
+}
+.ladder-row {
+  display: grid;
+  grid-template-columns: var(--ladder-cols);
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.15rem 0.25rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.ladder-row:not(.ladder-axis):hover,
+.ladder-row.is-focus {
+  background: var(--surface);
+}
+.ladder-axis {
+  cursor: default;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+  padding-bottom: 0.4rem;
+}
+.ladder-rank {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ladder-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ladder-value {
+  text-align: right;
+  font-family: ui-monospace, 'SF Mono', monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8rem;
+}
+.ladder-track {
+  position: relative;
+  height: 1.4rem;
+}
+.ladder-axis .ladder-track {
+  height: 1rem;
+}
+.ladder-tick-label {
+  position: absolute;
+  transform: translateX(-50%);
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.ladder-grid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--border);
+  opacity: 0.6;
+}
+.ladder-focus-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px dashed var(--text-dim);
+}
+.ladder-range {
+  position: absolute;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 40%, var(--surface));
+}
+.ladder-dot {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.ladder-row:hover .ladder-dot,
+.ladder-row.is-focus .ladder-dot {
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.ladder-tier {
+  padding: 0.35rem 0 0.5rem;
+  border-top: 1px solid var(--border);
+}
+.ladder-tier-label {
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 0 0.25rem 0.2rem 2.75rem;
+}
+.ladder-tier-label .dim {
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
 /* ── Responsive ── */
 @media (max-width: 640px) {
   .page {
@@ -849,6 +954,13 @@ a:hover {
   }
   .expanded-content {
     padding-left: 1rem;
+  }
+  .ladder {
+    --ladder-cols: 1.5rem 7rem 1fr 2.75rem;
+    font-size: 0.78rem;
+  }
+  .ladder-tier-label {
+    padding-left: 2rem;
   }
 }
 
