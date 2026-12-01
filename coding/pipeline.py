@@ -829,11 +829,11 @@ def season_contributions(history: ttt.History, keys: list[tuple], times: list[in
             pi = lik.sigma ** -2 if math.isfinite(lik.sigma) else 0.0
             shrink = precision / (precision + pi)
             mean = shrink * mean + (1 - shrink) * lik.mu
-            forward[(time, name)] = mean  # the last round at a tournament wins
             prior_weight *= shrink
             weights = [w * shrink for w in weights] + [pi / (precision + pi)]
             precision += pi
-        starts[name] = mu0
+            forward[(time, name)] = (mean, precision ** -0.5)  # the last round at a tournament wins
+        starts[name] = (mu0, player.prior.sigma)
         evidence = {}  # key -> [Σw, Σw·m]; split ballots send several messages per round
         for w, (_, key, lik) in zip(weights, msgs):
             if w:
@@ -1161,8 +1161,10 @@ def run_pipeline(
                 before = prev[1]
             after = rating[key][i] if rating.get(key, (None, None))[i] is not None else before
             state[team] = (row['Tournament'], before, after)
-            row[f'{side}_Mu_Before'] = round(before, 3)
-            row[f'{side}_Mu_After'] = round(after, 3)
+            row[f'{side}_Mu_Before'] = round(before[0], 3)
+            row[f'{side}_Mu_After'] = round(after[0], 3)
+            row[f'{side}_Sigma_Before'] = round(before[1], 3)
+            row[f'{side}_Sigma_After'] = round(after[1], 3)
             row[f'{side}_Mu_Delta'] = round(impacts[key][i], 3)
             perf = performance[key][i]
             row[f'{side}_Perf'] = round(perf, 3) if perf is not None else None

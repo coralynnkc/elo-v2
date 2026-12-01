@@ -2,7 +2,7 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import { SEASONS, getTournaments } from '../utils/data'
 
 // Title, season switcher, subtitle and view tabs shared by the leaderboard, gaps and H2H
-// pages. view is the path after the season ('', '/gaps', '/h2h'); switching seasons keeps it.
+// pages. view is the path after the season ('', '/h2h', '/gaps', '/trends'); switching seasons keeps it.
 export default function SeasonHeader({ season, rawHistory, view }) {
   const tournaments = getTournaments(rawHistory)
   const latest = tournaments[tournaments.length - 1]
@@ -43,8 +43,9 @@ export default function SeasonHeader({ season, rawHistory, view }) {
       )}
       <nav className="view-tabs" aria-label="View">
         <NavLink to={`/${season}`} end>Rankings</NavLink>
-        <NavLink to={`/${season}/gaps`}>Gaps</NavLink>
         <NavLink to={`/${season}/h2h`}>Head-to-head</NavLink>
+        <NavLink to={`/${season}/gaps`}>Gaps</NavLink>
+        <NavLink to={`/${season}/trends`}>Over time</NavLink>
       </nav>
     </header>
   )

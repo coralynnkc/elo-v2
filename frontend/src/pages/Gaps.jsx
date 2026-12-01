@@ -40,21 +40,47 @@ export default function Gaps() {
     <div className="page">
       <SeasonHeader season={season} rawHistory={rawHistory} view="/gaps" />
 
-      <p className="table-note">
+      <p className="page-intro">
         Each dot is a team's rating, and the bar is the range it very likely falls in
         (μ ± 2σ). Where bars overlap, the order between those teams is mostly noise. A tier
         starts at its top team and holds every team below that the top team would beat less
-        than {pct(CUTOFF)} of the time. Hover or tap a team to see its chances against the rest.
+        than {pct(CUTOFF)} of the time.
       </p>
 
-      <div className="table-controls">
-        {ranked.length > TOP && (
+      <div className={`compare-bar${focus ? ' is-active' : ''}`}>
+        {focus ? (
+          <>
+            <span>
+              Comparing <strong>{focus.Team}</strong>. The right column is its chance of
+              winning a round against each team.
+            </span>
+            {pinned && (
+              <button type="button" className="retry-button" onClick={() => setPinned(null)}>Clear</button>
+            )}
+          </>
+        ) : (
+          <>
+            <span>Click a team, or pick one here, to see its chances against every other team.</span>
+            <select
+              aria-label="Compare a team"
+              value=""
+              onChange={e => setPinned(e.target.value || null)}
+            >
+              <option value="">Compare…</option>
+              {shown.map(t => <option key={t.Team} value={t.Team}>{t.Team}</option>)}
+            </select>
+          </>
+        )}
+      </div>
+
+      {ranked.length > TOP && (
+        <div className="table-controls">
           <label className="table-toggle">
             <input type="checkbox" checked={showAll} onChange={e => setShowAll(e.target.checked)} />
             Show all {ranked.length} ranked teams
           </label>
-        )}
-      </div>
+        </div>
+      )}
 
       <div className="ladder" onMouseLeave={() => setHover(null)}>
         <div className="ladder-row ladder-axis" aria-hidden="true">
@@ -65,7 +91,7 @@ export default function Gaps() {
               <span key={t} className="ladder-tick-label" style={{ left: `${x(t)}%` }}>{t}</span>
             ))}
           </div>
-          <span className="ladder-value dim">{focus ? 'Win %' : 'μ'}</span>
+          <span className="ladder-value dim">{focus ? 'Its odds' : 'Rating'}</span>
         </div>
 
         {groups.map((group, g) => (
@@ -119,12 +145,6 @@ export default function Gaps() {
           </section>
         ))}
       </div>
-      {focus && (
-        <p className="table-note">
-          Right column: {focus.Team}'s chance of beating each team in one round.
-          {pinned && ' Tap the team again to clear it.'}
-        </p>
-      )}
     </div>
   )
 }

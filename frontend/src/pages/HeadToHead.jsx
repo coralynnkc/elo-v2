@@ -1,18 +1,22 @@
 import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { SEASONS, headToHead, winProb } from '../utils/data'
+import { SEASONS, headToHead } from '../utils/data'
 import { useSeasonData, LoadState } from '../utils/useSeasonData'
 import SeasonHeader from '../components/SeasonHeader'
 
 const SIZE = 16
 
-// Cell fill from the model's chance that the row team wins: blue above 50%, red below, the
-// plain surface at a coin flip. Strength grows with the distance from 50% and tops out at 75%
-// for a sure thing, so the cell text stays readable; the legend gradient in index.css uses
-// the same scale. --h2h-k softens every fill in light mode.
-function cellColor(p) {
-  const strength = Math.round(Math.abs(p - 0.5) * 2 * 75)
-  const hue = p > 0.5 ? 'var(--favored)' : 'var(--unfavored)'
+// Cell fill from the row team's share of the meetings: blue when it leads the series,
+// red when it trails, the plain surface at even. A split series runs 30–55% so a close one
+// (3–2) still shows on the dark surface, and a sweep jumps to 75% so undefeated records
+// stand apart; opacity stays below 1 so the text on it stays readable. The legend gradient
+// in index.css uses the same stops. --h2h-k softens every fill in light mode.
+function cellColor(w, l) {
+  if (w === l) return 'var(--surface)'
+  const share = w / (w + l)
+  const margin = Math.abs(share - 0.5) * 2
+  const strength = margin === 1 ? 75 : Math.round(30 + margin * 25)
+  const hue = share > 0.5 ? 'var(--favored)' : 'var(--unfavored)'
   return `color-mix(in srgb, ${hue} calc(${strength}% * var(--h2h-k)), var(--surface))`
 }
 
@@ -34,15 +38,14 @@ export default function HeadToHead() {
       <SeasonHeader season={season} rawHistory={rawHistory} view="/h2h" />
 
       <p className="table-note">
-        Each cell is the model's chance that the <strong>row</strong> team beats the column
-        team in one round, from both teams' ratings and σ. Underneath is the row team's record
-        against them this season, for pairs that have met.
+        Each cell is how many times the <strong>row</strong> team beat the column team this
+        season, with the full record underneath. Blank cells are pairs that haven't met.
       </p>
 
       <div className="matrix-legend" aria-hidden="true">
-        <span>Row team unlikely to win</span>
+        <span>Row team trails</span>
         <span className="legend-bar" />
-        <span>Row team likely to win</span>
+        <span>Row team leads</span>
       </div>
 
       <div className="table-wrap scroll">
@@ -72,18 +75,26 @@ export default function HeadToHead() {
                 {top.map((col, j) => {
                   if (i === j) return <td key={col.Team} className="matrix-self" />
                   const w = wins(row, col), l = wins(col, row)
-                  const p = winProb(row, col)
-                  const odds = `The model gives ${row.Team} a ${Math.round(p * 100)}% chance against ${col.Team}`
+                  if (w + l === 0) {
+                    return (
+                      <td
+                        key={col.Team}
+                        className="matrix-cell"
+                        title={`${row.Team} and ${col.Team} haven't met this season`}
+                        onMouseEnter={() => setHover({ i, j })}
+                      />
+                    )
+                  }
                   return (
                     <td
                       key={col.Team}
                       className="matrix-cell"
-                      style={{ background: cellColor(p) }}
-                      title={w + l ? `${odds}. Record this season: ${w}–${l}` : `${odds}. They haven't met this season`}
+                      style={{ background: cellColor(w, l) }}
+                      title={`${row.Team} beat ${col.Team} ${w}× (${w}–${l} this season)`}
                       onMouseEnter={() => setHover({ i, j })}
                     >
-                      <span className="matrix-p">{Math.round(p * 100)}</span>
-                      {w + l > 0 && <span className="matrix-rec">{w}–{l}</span>}
+                      <span className="matrix-p">{w}</span>
+                      <span className="matrix-rec">{w}–{l}</span>
                     </td>
                   )
                 })}
