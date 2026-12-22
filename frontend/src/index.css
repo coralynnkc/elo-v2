@@ -17,6 +17,9 @@
   /* Rows of a table, and what a hovered or open row turns */
   --table-bg: var(--bg);
   --hover: var(--surface);
+  --thead: var(--surface2);
+  --row-line: var(--border);
+  --table-shadow: none;
   /* Line colours for teams on the Over time chart, in a fixed order; validated with the
      dataviz skill's checker against --surface in each mode */
   --neutral-line: #6e7681;
@@ -28,15 +31,18 @@
 :root[data-theme="light"] {
   color-scheme: light;
   /* Grey page, white cards and tables: raised things are lighter, as in dark mode */
-  --bg: #f6f8fa;
+  --bg: #eef1f5;
   --surface: #ffffff;
-  --surface2: #eaeef2;
+  --surface2: #e2e7ed;
   --table-bg: var(--surface);
-  --hover: #f3f6f9;
-  --border: #d0d7de;
+  --hover: #f5f8fb;
+  --thead: #f8f9fb;
+  --row-line: #edf0f3;
+  --table-shadow: 0 1px 3px rgba(31, 35, 40, 0.08);
+  --border: #d5dbe2;
   --text: #1f2328;
   --text-dim: #59636e;
-  --accent: #0969da;
+  --accent: #1d5fad;
   --win: #1a7f37;
   --loss: #cf222e;
   --positive: #1a7f37;
@@ -217,6 +223,7 @@ a:hover {
 
 /* ── Table wrapper ── */
 .table-wrap {
+  box-shadow: var(--table-shadow);
   background: var(--table-bg);
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -278,7 +285,7 @@ a:hover {
   border-collapse: collapse;
 }
 .data-table thead tr {
-  background: var(--surface2);
+  background: var(--thead);
 }
 .data-table th {
   padding: 0.625rem 1rem;
@@ -296,7 +303,7 @@ a:hover {
 .data-table td {
   padding: 0.625rem 1rem;
   font-size: 0.875rem;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--row-line);
 }
 .data-table > tbody:last-child > tr:last-child > td {
   border-bottom: none;
@@ -847,6 +854,9 @@ a:hover {
   --lead-1: #e0edfc; --lead-2: #bfdaf8; --lead-3: #8dbcf2;
   --trail-1: #fde8e6; --trail-2: #fac9c5; --trail-3: #f29d97;
 }
+:root[data-theme="light"] .data-table.matrix td.matrix-self { background: var(--bg); }
+:root[data-theme="light"] .data-table.matrix .matrix-row.is-hover,
+:root[data-theme="light"] .data-table.matrix .matrix-col.is-hover { background: var(--surface2); }
 :root[data-theme="light"] .is-even { background: var(--even); }
 :root[data-theme="light"] .is-lead { background: var(--lead-2); color: #0a3069; }
 :root[data-theme="light"] .is-trail { background: var(--trail-2); color: #82071e; }
