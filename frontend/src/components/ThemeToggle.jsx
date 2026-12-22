@@ -1,31 +1,13 @@
 import { useState, useEffect } from 'react'
 
-const systemLight = window.matchMedia('(prefers-color-scheme: light)')
-
-function savedTheme() {
-  try {
-    return localStorage.getItem('theme')
-  } catch {
-    return null
-  }
-}
-
-// Light/dark switch. index.html sets the starting theme; a click saves the choice, and
-// until then the page keeps following the system setting.
+// Light/dark switch. index.html sets the starting theme (dark unless a choice is saved);
+// a click saves the choice.
 export default function ThemeToggle() {
   const [theme, setTheme] = useState(document.documentElement.dataset.theme)
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
   }, [theme])
-
-  useEffect(() => {
-    const follow = e => {
-      if (!savedTheme()) setTheme(e.matches ? 'light' : 'dark')
-    }
-    systemLight.addEventListener('change', follow)
-    return () => systemLight.removeEventListener('change', follow)
-  }, [])
 
   const next = theme === 'light' ? 'dark' : 'light'
   const toggle = () => {

@@ -7,17 +7,18 @@ import SeasonHeader from '../components/SeasonHeader'
 const SIZE = 16
 
 // Cell fill from the row team's share of the meetings: blue when it leads the series,
-// red when it trails, the plain surface at even. A split series runs 30–55% so a close one
-// (3–2) still shows on the dark surface, and a sweep jumps to 75% so undefeated records
-// stand apart; opacity stays below 1 so the text on it stays readable. The legend gradient
-// in index.css uses the same stops. --h2h-k softens every fill in light mode.
-function cellColor(w, l) {
-  if (w === l) return 'var(--surface)'
-  const share = w / (w + l)
-  const margin = Math.abs(share - 0.5) * 2
+// red when it trails, neutral at even. index.css turns these classes into colours. Dark mode
+// uses --strength: a split series runs 30–55% so a close one (3–2) still shows, and a sweep
+// jumps to 75%. Light mode has three fixed tints: split, one-round sweep, longer sweep.
+function cellFill(w, l) {
+  if (w === l) return { className: 'matrix-cell is-even' }
+  const margin = Math.abs(w - l) / (w + l)
   const strength = margin === 1 ? 75 : Math.round(30 + margin * 25)
-  const hue = share > 0.5 ? 'var(--favored)' : 'var(--unfavored)'
-  return `color-mix(in srgb, ${hue} calc(${strength}% * var(--h2h-k)), var(--surface))`
+  const size = margin < 1 ? ' is-split' : w + l > 1 ? ' is-repeat' : ''
+  return {
+    className: `matrix-cell ${w > l ? 'is-lead' : 'is-trail'}${size}`,
+    style: { '--strength': `${strength}%` },
+  }
 }
 
 export default function HeadToHead() {
@@ -88,8 +89,7 @@ export default function HeadToHead() {
                   return (
                     <td
                       key={col.Team}
-                      className="matrix-cell"
-                      style={{ background: cellColor(w, l) }}
+                      {...cellFill(w, l)}
                       title={`${row.Team} beat ${col.Team} ${w}× (${w}–${l} this season)`}
                       onMouseEnter={() => setHover({ i, j })}
                     >

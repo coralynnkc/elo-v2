@@ -14,8 +14,9 @@
   --favored: #388bfd;
   --unfavored: #f85149;
   --shadow: rgba(0, 0, 0, 0.4);
-  /* Scales the head-to-head cell fills; light mode needs them softer */
-  --h2h-k: 1;
+  /* Rows of a table, and what a hovered or open row turns */
+  --table-bg: var(--bg);
+  --hover: var(--surface);
   /* Line colours for teams on the Over time chart, in a fixed order; validated with the
      dataviz skill's checker against --surface in each mode */
   --neutral-line: #6e7681;
@@ -26,9 +27,12 @@
 /* data-theme is set before first paint by the script in index.html */
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #ffffff;
-  --surface: #f6f8fa;
+  /* Grey page, white cards and tables: raised things are lighter, as in dark mode */
+  --bg: #f6f8fa;
+  --surface: #ffffff;
   --surface2: #eaeef2;
+  --table-bg: var(--surface);
+  --hover: #f3f6f9;
   --border: #d0d7de;
   --text: #1f2328;
   --text-dim: #59636e;
@@ -39,12 +43,10 @@
   --negative: #cf222e;
   --favored: #0969da;
   --unfavored: #cf222e;
-  /* Head-to-head fills at 70% of dark mode's strength: full-strength blue and red
-     swamp the cell text on a white surface */
-  --h2h-k: 0.7;
-  --neutral-line: #6e7781;  /* ≥ 3:1 on --surface (WCAG 1.4.11) */
-  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
-  --series-5: #ee7fac; --series-6: #008a17; --series-7: #6a4ce2; --series-8: #ec4647;
+  /* Lighter than every series colour, so uncoloured teams recede; still 3:1 on --surface */
+  --neutral-line: #8c959f;
+  --series-1: #1f6fd1; --series-2: #dd5a12; --series-3: #008a78; --series-4: #b87d00;
+  --series-5: #c2367d; --series-6: #2f8a1a; --series-7: #6a4ce2; --series-8: #d23c3c;
   --shadow: rgba(31, 35, 40, 0.12);
 }
 
@@ -215,6 +217,7 @@ a:hover {
 
 /* ── Table wrapper ── */
 .table-wrap {
+  background: var(--table-bg);
   border: 1px solid var(--border);
   border-radius: 8px;
   overflow-x: auto;
@@ -299,7 +302,7 @@ a:hover {
   border-bottom: none;
 }
 .data-table > tbody > tr:hover {
-  background: var(--surface);
+  background: var(--hover);
 }
 .data-table td.empty {
   color: var(--text-dim);
@@ -329,7 +332,7 @@ a:hover {
   transition: background 0.1s;
 }
 .team-row.is-expanded {
-  background: var(--surface);
+  background: var(--hover);
 }
 .data-table .team-row td {
   padding: 0.75rem 1rem;
@@ -397,7 +400,7 @@ a:hover {
   background: none;
 }
 .expanded-content {
-  background: var(--surface);
+  background: var(--hover);
   border-top: 1px solid var(--border);
   border-left: 3px solid var(--accent);
   padding: 1rem 1.25rem 1rem 2.5rem;
@@ -718,7 +721,7 @@ a:hover {
 /* ── Match history grouped by tournament ── */
 .data-table .group-row > td {
   padding: 0;
-  background: var(--surface);
+  background: var(--hover);
 }
 .data-table > tbody > tr.group-row:hover {
   background: none;
@@ -774,13 +777,13 @@ a:hover {
   border: 1px solid var(--border);
   border-radius: 3px;
   background: linear-gradient(to right,
-    color-mix(in srgb, var(--unfavored) calc(75% * var(--h2h-k)), var(--surface)) 15%,
-    color-mix(in srgb, var(--unfavored) calc(55% * var(--h2h-k)), var(--surface)) 15%,
-    color-mix(in srgb, var(--unfavored) calc(30% * var(--h2h-k)), var(--surface)) 45%,
+    color-mix(in srgb, var(--unfavored) 75%, var(--surface)) 15%,
+    color-mix(in srgb, var(--unfavored) 55%, var(--surface)) 15%,
+    color-mix(in srgb, var(--unfavored) 30%, var(--surface)) 45%,
     var(--surface) 45% 55%,
-    color-mix(in srgb, var(--favored) calc(30% * var(--h2h-k)), var(--surface)) 55%,
-    color-mix(in srgb, var(--favored) calc(55% * var(--h2h-k)), var(--surface)) 85%,
-    color-mix(in srgb, var(--favored) calc(75% * var(--h2h-k)), var(--surface)) 85%);
+    color-mix(in srgb, var(--favored) 30%, var(--surface)) 55%,
+    color-mix(in srgb, var(--favored) 55%, var(--surface)) 85%,
+    color-mix(in srgb, var(--favored) 75%, var(--surface)) 85%);
 }
 .data-table.matrix > tbody > tr:hover {
   background: none;
@@ -796,7 +799,7 @@ a:hover {
   z-index: 1;
 }
 .data-table.matrix .matrix-row {
-  background: var(--bg);
+  background: var(--table-bg);
   color: var(--text);
   font-size: 0.85rem;
   font-weight: 500;
@@ -808,11 +811,11 @@ a:hover {
 }
 .data-table.matrix .matrix-row.is-hover,
 .data-table.matrix .matrix-col.is-hover {
-  background: var(--surface);
+  background: var(--hover);
   color: var(--text);
 }
 .data-table.matrix td {
-  border: 2px solid var(--bg);
+  border: 2px solid var(--table-bg);
   padding: 0.3rem 0.25rem;
   min-width: 2.75rem;
   text-align: center;
@@ -831,6 +834,32 @@ a:hover {
   display: block;
   font-size: 0.68rem;
   opacity: 0.75;
+}
+
+/* Cell fills. Dark mode mixes the hue into the surface at the cell's own --strength.
+   Mixing into white only gives washed-out pastels, so light mode uses picked tints with
+   dark ink of the same hue, and keeps the strongest for sweeps of two or more rounds. */
+.is-even { background: var(--surface); }
+.is-lead { background: color-mix(in srgb, var(--favored) var(--strength), var(--surface)); }
+.is-trail { background: color-mix(in srgb, var(--unfavored) var(--strength), var(--surface)); }
+:root[data-theme="light"] {
+  --even: #dfe4ea;
+  --lead-1: #e0edfc; --lead-2: #bfdaf8; --lead-3: #8dbcf2;
+  --trail-1: #fde8e6; --trail-2: #fac9c5; --trail-3: #f29d97;
+}
+:root[data-theme="light"] .is-even { background: var(--even); }
+:root[data-theme="light"] .is-lead { background: var(--lead-2); color: #0a3069; }
+:root[data-theme="light"] .is-trail { background: var(--trail-2); color: #82071e; }
+:root[data-theme="light"] .is-lead.is-split { background: var(--lead-1); }
+:root[data-theme="light"] .is-trail.is-split { background: var(--trail-1); }
+:root[data-theme="light"] .is-lead.is-repeat { background: var(--lead-3); }
+:root[data-theme="light"] .is-trail.is-repeat { background: var(--trail-3); }
+:root[data-theme="light"] .matrix-rec { opacity: 0.9; }
+:root[data-theme="light"] .legend-bar {
+  background: linear-gradient(to right,
+    var(--trail-3) 15%, var(--trail-2) 15% 30%, var(--trail-1) 30% 45%,
+    var(--even) 45% 55%,
+    var(--lead-1) 55% 70%, var(--lead-2) 70% 85%, var(--lead-3) 85%);
 }
 
 /* ── Gaps (rating ranges and tiers) ── */
